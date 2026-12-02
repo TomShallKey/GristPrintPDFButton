@@ -19,7 +19,7 @@
   --c-exp:    #f0a830;   /* żółto-pomarańczowy pastelowy – wnioski zakupowe */
   --c-trans:  #7dbde8;   /* błękitny         – w transferach */
   --c-pozost: #82c99a;   /* miętowy zieleń   – wolne */
-  --c-pozostz: #bfe8cd;  /* jaśniejsza zieleń – wolne △ (zabezpieczenia) */
+  --c-pozostz: #a7afbb;  /* szary – planowane (jeszcze bez rezerwacji) */
 
   --row-h: 36px;
   --label-w: 80px;
@@ -685,15 +685,15 @@ function makeTipHtml(label, title, segs, pozost, denom, rp4, pozostZ = 0) {
       <span class="tv">${fmtFull(s.val)}</span>
       <span class="tp">${pct(s.val, denom)}</span>
     </div>`).join('')}
+    ${pozostZ > 0 ? `<div class="tip-row">
+      <span class="tl"><span class="tip-dot" style="background:var(--c-pozostz)"></span>Planowane</span>
+      <span class="tv">${fmtFull(pozostZ)}</span>
+      <span class="tp">${pct(pozostZ, denom)}</span>
+    </div>` : ''}
     ${pozost > 0 ? `<div class="tip-row">
       <span class="tl"><span class="tip-dot" style="background:var(--c-pozost)"></span>Wolne</span>
       <span class="tv">${fmtFull(pozost)}</span>
       <span class="tp">${pct(pozost, denom)}</span>
-    </div>` : ''}
-    ${pozostZ > 0 ? `<div class="tip-row">
-      <span class="tl"><span class="tip-dot" style="background:var(--c-pozostz)"></span>Wolne △</span>
-      <span class="tv">${fmtFull(pozostZ)}</span>
-      <span class="tp">${pct(pozostZ, denom)}</span>
     </div>` : ''}
     <hr class="tip-div"/>
     <div class="tip-row tip-sum">
@@ -773,8 +773,8 @@ function buildRow(g, idx, maxBudget) {
           ${segs.filter(s => s.val > 0).map(s =>
             `<div class="seg ${s.cls}" style="width:${w(s.val)}" data-pct="${pct(s.val,denom)}" data-mln="${fmtShort(s.val)}"></div>`
           ).join('')}
-          ${pozost > 0 ? `<div class="seg seg-pozost" style="${pozostZ > 0 ? 'width:' + w(pozost) : 'flex:1'}" data-pct="${pct(pozost,denom)}" data-mln="${fmtShort(pozost)}"></div>` : ''}
-          ${pozostZ > 0 ? `<div class="seg seg-pozostz" style="flex:1" data-pct="${pct(pozostZ,denom)}" data-mln="${fmtShort(pozostZ)}"></div>` : ''}
+          ${pozostZ > 0 ? `<div class="seg seg-pozostz" style="${pozost > 0 ? 'width:' + w(pozostZ) : 'flex:1'}" data-pct="${pct(pozostZ,denom)}" data-mln="${fmtShort(pozostZ)}"></div>` : ''}
+          ${pozost > 0 ? `<div class="seg seg-pozost" style="flex:1" data-pct="${pct(pozost,denom)}" data-mln="${fmtShort(pozost)}"></div>` : ''}
         </div>
       </div>
       ${limitVisible ? `<div class="limit-line" style="left:${limitPct.toFixed(3)}%"></div>` : ''}
@@ -829,8 +829,8 @@ function renderDonut(groups) {
     { val: T.zaang,  label: 'Zaangażowane',     color: getComputedStyle(document.documentElement).getPropertyValue('--c-zaang').trim() },
     { val: T.exp,    label: 'Wnioski zakupowe', color: getComputedStyle(document.documentElement).getPropertyValue('--c-exp').trim() },
     { val: T.trans,  label: 'W transferach',    color: getComputedStyle(document.documentElement).getPropertyValue('--c-trans').trim() },
+    { val: T.pozostZ, label: 'Planowane',         color: getComputedStyle(document.documentElement).getPropertyValue('--c-pozostz').trim() },
     { val: T.pozost, label: 'Wolne',            color: getComputedStyle(document.documentElement).getPropertyValue('--c-pozost').trim() },
-    { val: T.pozostZ, label: 'Wolne △',         color: getComputedStyle(document.documentElement).getPropertyValue('--c-pozostz').trim() },
   ].filter(s => s.val > 0);
 
   const cx = 56, cy = 56, R = 48, r = 30;
@@ -989,8 +989,8 @@ function makeSegBar(vals, maxVal, height) {
   ];
   return `<div style="height:${height}px;border-radius:3px;overflow:hidden;display:flex;width:${barW}">
     ${segs.filter(s => s.val > 0).map(s => `<div style="width:${w(s.val)};height:100%;background:${s.color};flex-shrink:0"></div>`).join('')}
-    ${pozost > 0 ? `<div style="${pozostZ > 0 ? 'width:' + w(pozost) : 'flex:1'};height:100%;background:var(--c-pozost);flex-shrink:0"></div>` : ''}
-    ${pozostZ > 0 ? `<div style="flex:1;height:100%;background:var(--c-pozostz)"></div>` : ''}
+    ${pozostZ > 0 ? `<div style="${pozost > 0 ? 'width:' + w(pozostZ) : 'flex:1'};height:100%;background:var(--c-pozostz);flex-shrink:0"></div>` : ''}
+    ${pozost > 0 ? `<div style="flex:1;height:100%;background:var(--c-pozost)"></div>` : ''}
   </div>`;
 }
 
@@ -1018,7 +1018,7 @@ function renderDetail() {
       exp:    num(r.Rezerwacje_Poz),
       trans:  num(r.wTransferach2),
       pozost: Math.max(0, +r.Wolne || 0),
-      pozostZ: Math.max(0, +(r.Wolne_D ?? r.Wolne__) || 0),
+      pozostZ: Math.max(0, +r.Planowane || 0),
       rp4:    pos(r.RP4_x_Transfery),
     }));
 
@@ -1103,7 +1103,7 @@ function renderDetail() {
       <div class="opis-row-vals">
         <div>Budżet <span style="color:var(--text);font-weight:600">${(+og.rp4||0).toLocaleString('pl-PL',{maximumFractionDigits:0})} zł</span></div>
         <div style="color:var(--c-pozost)">Wolne <span style="font-weight:600">${(+og.pozost||0).toLocaleString('pl-PL',{maximumFractionDigits:0})} zł</span></div>
-        ${og.pozostZ>0?`<div style="color:var(--c-pozostz)">Wolne △ <span style="font-weight:600">${og.pozostZ.toLocaleString('pl-PL',{maximumFractionDigits:0})} zł</span></div>`:''}
+        ${og.pozostZ>0?`<div style="color:var(--c-pozostz)">Planowane <span style="font-weight:600">${og.pozostZ.toLocaleString('pl-PL',{maximumFractionDigits:0})} zł</span></div>`:''}
       </div>
       <div>${makeSegBar(og, maxRp4, 14)}</div>
     `;
@@ -1160,7 +1160,7 @@ function renderDetail() {
           <div class="syg-row-vals">
             <div>Budżet <span style="color:var(--text);font-weight:600">${(+sr.rp4||0).toLocaleString('pl-PL',{maximumFractionDigits:0})} zł</span></div>
             <div style="color:var(--c-pozost)">Wolne <span style="font-weight:600">${(+sr.pozost||0).toLocaleString('pl-PL',{maximumFractionDigits:0})} zł</span></div>
-            ${sr.pozostZ>0?`<div style="color:var(--c-pozostz)">Wolne △ <span style="font-weight:600">${sr.pozostZ.toLocaleString('pl-PL',{maximumFractionDigits:0})} zł</span></div>`:''}
+            ${sr.pozostZ>0?`<div style="color:var(--c-pozostz)">Planowane <span style="font-weight:600">${sr.pozostZ.toLocaleString('pl-PL',{maximumFractionDigits:0})} zł</span></div>`:''}
           </div>
           <div>${makeSegBar(sr, maxRp4, 10)}</div>
         `;
@@ -1252,7 +1252,7 @@ function renderDetail() {
             const mainRow  = allRawRecords.find(r => r.id === sr.sygId);
             const transVal = mainRow ? num(mainRow.wTransferach) : 0;
             const wolneVal = mainRow ? Math.max(0, +mainRow.Wolne || 0) : 0;
-            const wolneZVal = mainRow ? Math.max(0, +(mainRow.Wolne_D ?? mainRow.Wolne__) || 0) : 0;
+            const wolneZVal = mainRow ? Math.max(0, +mainRow.Planowane || 0) : 0;
 
             const transferRow = transVal > 0 ? `
               <div class="mrow" style="background:rgba(125,189,232,.12)">
@@ -1279,9 +1279,9 @@ function renderDetail() {
               </div>` : '';
 
             const wolneZRow = wolneZVal > 0 ? `
-              <div class="mrow" style="background:rgba(191,232,205,.15)">
-                <div class="mrow-etap"><span class="etap-dot" style="background:var(--c-pozostz)"></span>Wolne △</div>
-                <div><div class="mrow-temat" style="color:var(--text)">Niezaangażowane zabezpieczenie (△)</div><div class="mrow-imnaz" data-full="">—</div></div>
+              <div class="mrow" style="background:rgba(167,175,187,.15)">
+                <div class="mrow-etap"><span class="etap-dot" style="background:var(--c-pozostz)"></span>Planowane</div>
+                <div><div class="mrow-temat" style="color:var(--text)">Planowane wydatki, jeszcze bez rezerwacji</div><div class="mrow-imnaz" data-full="">—</div></div>
                 <div class="mrow-dates">—</div><div class="mrow-dates">—</div>
                 <div class="mrow-cena" style="color:var(--c-pozostz)">${fmtFull(wolneZVal)}</div>
               </div>` : '';
@@ -1305,7 +1305,7 @@ function renderDetail() {
                 <span style="min-width:110px;text-align:right">Wykonanie: <strong>${fmtFull(execTotal)}</strong></span>
               </div>`;
 
-            const menuRowsHtml = menuRows.length || transferRow || wniosekRow || wolneRow || wolneZRow
+            const menuRowsHtml = menuRows.length || transferRow || wniosekRow || wolneZRow || wolneRow
               ? rezBarHtml + header + menuRows.map(r => {
                   const kat   = normalizeEtap(r.etap_Kat);
                   const color = etapColor(r.etap_Kat);
@@ -1325,7 +1325,7 @@ function renderDetail() {
                     <div class="mrow-dates">${fmtDate(r.data_do)}</div>
                     <div class="mrow-cena">${fmtFull(+r.cena || 0)}</div>
                   </div>`;
-                }).join('') + transferRow + wniosekRow + wolneRow + wolneZRow
+                }).join('') + transferRow + wniosekRow + wolneZRow + wolneRow
               : '<div class="menu-loading-inline">Brak wpisów w Menu Szkoleń.</div>';
 
             menuExpandEl.innerHTML = menuRowsHtml + sumHtml;
@@ -1401,7 +1401,7 @@ function recordsToGroups(records) {
       g.exp    += num(r.Rezerwacje_Poz);
       g.trans  += num(r.wTransferach2);
       g.pozost += Math.max(0, +r.Wolne || 0);
-      g.pozostZ += Math.max(0, +(r.Wolne_D ?? r.Wolne__) || 0);
+      g.pozostZ += Math.max(0, +r.Planowane || 0);
       g.rp4    += pos(r.RP4_x_Transfery);
     });
   return [...map.values()]
@@ -1430,7 +1430,7 @@ if (isEmbeddedInGrist) {
     { id:1, Rok:2027, Konto:'41708001', Sygnatura:'2027-AY-S10-001-001', Opis:'Szkolenie ATC podstawowe',    Zaks:200000, Zaang2:80000,  Rezerwacje_Poz:50000, wTransferach2:20000, Wolne:50000,  RP4_x_Transfery:400000 },
     { id:2, Rok:2027, Konto:'41708001', Sygnatura:'2027-AY-S10-001-002', Opis:'Szkolenie ATC podstawowe',    Zaks:150000, Zaang2:60000,  Rezerwacje_Poz:30000, wTransferach2:10000, Wolne:50000,  RP4_x_Transfery:300000 },
     { id:3, Rok:2027, Konto:'41708001', Sygnatura:'2027-AY-S10-001-003', Opis:'Kursy OJTI',                  Zaks:65000,  Zaang2:40000,  Rezerwacje_Poz:10000, wTransferach2:10000, Wolne:75000,  RP4_x_Transfery:200000 },
-    { id:4, Rok:2027, Konto:'41708003', Sygnatura:'2027-MF-F10-003-001', Opis:'Wdrożenie systemu finansowego',Zaks:90000, Zaang2:60000,  Rezerwacje_Poz:80000, wTransferach2:0,     Wolne:50000, Wolne_D:20000, RP4_x_Transfery:300000 },
+    { id:4, Rok:2027, Konto:'41708003', Sygnatura:'2027-MF-F10-003-001', Opis:'Wdrożenie systemu finansowego',Zaks:90000, Zaang2:60000,  Rezerwacje_Poz:80000, wTransferach2:0,     Wolne:50000, Planowane:20000, RP4_x_Transfery:300000 },
     { id:5, Rok:2027, Konto:'41708004', Sygnatura:'2027-AL-H10-004-001', Opis:'Angielski – piloci',          Zaks:25000,  Zaang2:12000,  Rezerwacje_Poz:18000, wTransferach2:5000,  Wolne:20000,  RP4_x_Transfery:80000  },
     { id:6, Rok:2027, Konto:'41708004', Sygnatura:'2027-AL-H10-004-002', Opis:'Angielski – piloci',          Zaks:20000,  Zaang2:8000,   Rezerwacje_Poz:12000, wTransferach2:5000,  Wolne:25000,  RP4_x_Transfery:70000  },
     { id:7, Rok:2027, Konto:'41708005', Sygnatura:'2027-AL-H10-005-001', Opis:'Leadership program',          Zaks:12000,  Zaang2:8000,   Rezerwacje_Poz:20000, wTransferach2:3000,  Wolne:57000,  RP4_x_Transfery:100000 },
