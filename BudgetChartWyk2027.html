@@ -601,6 +601,10 @@ header h1 {
           <div class="leg-name">W transferach</div>
           <div class="leg-desc">Aktywowane środki na procedowanie otwartych szkoleń, których jeszcze nie wprowadzono do Menu.</div>
         </div>
+        <div class="leg" style="background:var(--c-pozostz);grid-column:1 / -1">
+          <div class="leg-name">Planowane</div>
+          <div class="leg-desc">Zaplanowane wydatki, które prawdopodobnie się pojawią, ale nie ma ich jeszcze ani w Menu, ani w rezerwacjach (np. szkolenia jeszcze niezamknięte).</div>
+        </div>
       </div>
     </div>
   </div>
@@ -1061,7 +1065,8 @@ function renderDetail() {
     zaks:   (a,b) => b.zaks   - a.zaks,
     exp:    (a,b) => b.exp    - a.exp,
     trans:  (a,b) => b.trans  - a.trans,
-    pozost: (a,b) => (b.pozost+b.pozostZ) - (a.pozost+a.pozostZ),
+    pozostZ: (a,b) => b.pozostZ - a.pozostZ,
+    pozost: (a,b) => b.pozost - a.pozost,
     count:  (a,b) => b.sygs.length - a.sygs.length,
   };
   opisGroups.sort(sortFns[detailSort] || sortFns.total);
@@ -1074,6 +1079,7 @@ function renderDetail() {
     { key:'zaks',   label:'Zaksięgowane' },
     { key:'exp',    label:'Wnioski zakup.' },
     { key:'trans',  label:'Transfery' },
+    { key:'pozostZ', label:'Planowane' },
     { key:'pozost', label:'Wolne' },
     { key:'count',  label:'Liczba sygnatur' },
   ].map(b => `<button class="dsort-btn${detailSort===b.key?' active':''}" data-sort="${b.key}">${detailSort===b.key?'↓ ':''}${b.label}</button>`).join('');
