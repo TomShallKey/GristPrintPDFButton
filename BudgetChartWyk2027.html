@@ -675,7 +675,7 @@ function positionTip(e) {
   globalTip.style.top  = top  + 'px';
 }
 
-function makeTipHtml(label, title, segs, pozost, denom, rp4, pozostZ = 0) {
+function makeTipHtml(label, title, segs, pozost, denom, rp4, pozostZ = 0, start = 0, transf = 0) {
   return `
     <div class="tip-konto">${esc(label)}</div>
     <div class="tip-opis">${esc(title)}</div>
@@ -696,6 +696,16 @@ function makeTipHtml(label, title, segs, pozost, denom, rp4, pozostZ = 0) {
       <span class="tp">${pct(pozost, denom)}</span>
     </div>` : ''}
     <hr class="tip-div"/>
+    ${Math.abs(transf) > 0.5 ? `<div class="tip-row">
+      <span class="tl">Budżet pierwotny</span>
+      <span class="tv">${fmtFull(start)}</span>
+      <span class="tp"></span>
+    </div>
+    <div class="tip-row">
+      <span class="tl">Transfery między kontami</span>
+      <span class="tv">${(transf > 0 ? '+' : '−') + fmtFull(Math.abs(transf))}</span>
+      <span class="tp"></span>
+    </div>` : ''}
     <div class="tip-row tip-sum">
       <span class="tl">Budżet</span>
       <span class="tv">${fmtFull(rp4)}</span>
@@ -739,7 +749,7 @@ function attachBarTip(barEl, tipHtml) {
 
 // ── Build main bar row ────────────────────────────────────────────────────────
 function buildRow(g, idx, maxBudget) {
-  const { konto, opis, zaks, zaang, exp, trans, pozost, pozostZ, rp4 } = g;
+  const { konto, opis, zaks, zaang, exp, trans, pozost, pozostZ, rp4, start, transf } = g;
   const barPct = maxBudget > 0 ? (rp4 / maxBudget * 100).toFixed(2) + '%' : '100%';
   const denom  = Math.max(rp4, zaks + zaang + exp + trans + pozost + pozostZ) || 1;
   const w = v => (v / denom * 100).toFixed(3) + '%';
@@ -753,7 +763,7 @@ function buildRow(g, idx, maxBudget) {
 
   const opisKonta = KONTO_NAMES[konto] || opis || konto;
 
-  const tipHtml = makeTipHtml(konto, opisKonta, segs, pozost, denom, rp4, pozostZ);
+  const tipHtml = makeTipHtml(konto, opisKonta, segs, pozost, denom, rp4, pozostZ, start, transf);
 
   // ── Ręczny limit budżetu dla tego konta ──────────────────────────────────
   const wykonanie = zaks + zaang + exp + trans;
@@ -1020,6 +1030,8 @@ function renderDetail() {
       pozost: Math.max(0, +r.Wolne || 0),
       pozostZ: Math.max(0, +r.Planowane || 0),
       rp4:    pos(r.RP4_x_Transfery),
+      start:  num(r.StartingBudget2),
+      transf: num(r.Transfery_Kwota),
     }));
 
   // ── Group by Opis ──────────────────────────────────────────────────────────
@@ -1027,7 +1039,7 @@ function renderDetail() {
   rows.forEach(r => {
     const key = r.opis || '(brak opisu)';
     if (!opisMap.has(key)) {
-      opisMap.set(key, { opis: key, sygs: [], zaks:0, zaang:0, exp:0, trans:0, pozost:0, pozostZ:0, rp4:0 });
+      opisMap.set(key, { opis: key, sygs: [], zaks:0, zaang:0, exp:0, trans:0, pozost:0, pozostZ:0, rp4:0, start:0, transf:0 });
     }
     const g = opisMap.get(key);
     g.sygs.push(r);
@@ -1038,6 +1050,8 @@ function renderDetail() {
     g.pozost += r.pozost;
     g.pozostZ += r.pozostZ;
     g.rp4    += r.rp4;
+    g.start  += r.start;
+    g.transf += r.transf;
   });
 
   let opisGroups = [...opisMap.values()];
@@ -1116,7 +1130,7 @@ function renderDetail() {
       { label:'W transferach',    val:og.trans, color:'var(--c-trans)' },
     ];
     const denom = Math.max(og.rp4, og.zaks+og.zaang+og.exp+og.trans+og.pozost+og.pozostZ) || 1;
-    const tipHtml = makeTipHtml(selectedKonto, og.opis, segsData, og.pozost, denom, og.rp4, og.pozostZ);
+    const tipHtml = makeTipHtml(selectedKonto, og.opis, segsData, og.pozost, denom, og.rp4, og.pozostZ, og.start, og.transf);
     const barArea = opisRowEl.children[2];
     attachBarTip(barArea, tipHtml);
 
@@ -1173,7 +1187,7 @@ function renderDetail() {
           { label:'W transferach',    val:sr.trans, color:'var(--c-trans)' },
         ];
         const sygDenom = Math.max(sr.rp4, sr.zaks+sr.zaang+sr.exp+sr.trans+sr.pozost+sr.pozostZ) || 1;
-        const sygTipHtml = makeTipHtml(sr.syg, sr.opis, sygSegs, sr.pozost, sygDenom, sr.rp4, sr.pozostZ);
+        const sygTipHtml = makeTipHtml(sr.syg, sr.opis, sygSegs, sr.pozost, sygDenom, sr.rp4, sr.pozostZ, sr.start, sr.transf);
         attachBarTip(sygRowEl.children[2], sygTipHtml);
 
         let menuExpandEl = null;
@@ -1393,7 +1407,7 @@ function recordsToGroups(records) {
     .forEach(r => {
       const konto = String(r.Konto || '—');
       if (!map.has(konto)) {
-        map.set(konto, { konto, zaks:0, zaang:0, exp:0, trans:0, pozost:0, pozostZ:0, rp4:0 });
+        map.set(konto, { konto, zaks:0, zaang:0, exp:0, trans:0, pozost:0, pozostZ:0, rp4:0, start:0, transf:0 });
       }
       const g = map.get(konto);
       g.zaks   += num(r.Zaks);
@@ -1403,6 +1417,8 @@ function recordsToGroups(records) {
       g.pozost += Math.max(0, +r.Wolne || 0);
       g.pozostZ += Math.max(0, +r.Planowane || 0);
       g.rp4    += pos(r.RP4_x_Transfery);
+      g.start  += num(r.StartingBudget2);
+      g.transf += num(r.Transfery_Kwota);
     });
   return [...map.values()]
     .filter(g => g.rp4 > 0 || (g.zaks + g.zaang + g.exp + g.trans + g.pozost + g.pozostZ) > 0)
@@ -1427,8 +1443,8 @@ if (isEmbeddedInGrist) {
 } else {
   // DEMO
   const demoRecords = [
-    { id:1, Rok:2027, Konto:'41708001', Sygnatura:'2027-AY-S10-001-001', Opis:'Szkolenie ATC podstawowe',    Zaks:200000, Zaang2:80000,  Rezerwacje_Poz:50000, wTransferach2:20000, Wolne:50000,  RP4_x_Transfery:400000 },
-    { id:2, Rok:2027, Konto:'41708001', Sygnatura:'2027-AY-S10-001-002', Opis:'Szkolenie ATC podstawowe',    Zaks:150000, Zaang2:60000,  Rezerwacje_Poz:30000, wTransferach2:10000, Wolne:50000,  RP4_x_Transfery:300000 },
+    { id:1, Rok:2027, Konto:'41708001', Sygnatura:'2027-AY-S10-001-001', Opis:'Szkolenie ATC podstawowe',    Zaks:200000, Zaang2:80000,  Rezerwacje_Poz:50000, wTransferach2:20000, Wolne:50000,  StartingBudget2:380000, Transfery_Kwota:20000, RP4_x_Transfery:400000 },
+    { id:2, Rok:2027, Konto:'41708001', Sygnatura:'2027-AY-S10-001-002', Opis:'Szkolenie ATC podstawowe',    Zaks:150000, Zaang2:60000,  Rezerwacje_Poz:30000, wTransferach2:10000, Wolne:50000,  StartingBudget2:320000, Transfery_Kwota:-20000, RP4_x_Transfery:300000 },
     { id:3, Rok:2027, Konto:'41708001', Sygnatura:'2027-AY-S10-001-003', Opis:'Kursy OJTI',                  Zaks:65000,  Zaang2:40000,  Rezerwacje_Poz:10000, wTransferach2:10000, Wolne:75000,  RP4_x_Transfery:200000 },
     { id:4, Rok:2027, Konto:'41708003', Sygnatura:'2027-MF-F10-003-001', Opis:'Wdrożenie systemu finansowego',Zaks:90000, Zaang2:60000,  Rezerwacje_Poz:80000, wTransferach2:0,     Wolne:50000, Planowane:20000, RP4_x_Transfery:300000 },
     { id:5, Rok:2027, Konto:'41708004', Sygnatura:'2027-AL-H10-004-001', Opis:'Angielski – piloci',          Zaks:25000,  Zaang2:12000,  Rezerwacje_Poz:18000, wTransferach2:5000,  Wolne:20000,  RP4_x_Transfery:80000  },
