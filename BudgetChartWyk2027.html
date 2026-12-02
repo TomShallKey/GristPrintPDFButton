@@ -1024,9 +1024,9 @@ function renderDetail() {
       sygId:  r.id || 0,
       opis:   r.Opis || '',
       zaks:   num(r.Zaks),
-      zaang:  num(r.Zaang2),
+      zaang:  num(r.Zaang ?? r.Zaang2),
       exp:    num(r.Rezerwacje_Poz),
-      trans:  num(r.wTransferach2),
+      trans:  num(r.wTransferach ?? r.wTransferach2),
       pozost: Math.max(0, +r.Wolne || 0),
       pozostZ: Math.max(0, +r.Planowane || 0),
       rp4:    pos(r.RP4_x_Transfery),
@@ -1411,9 +1411,9 @@ function recordsToGroups(records) {
       }
       const g = map.get(konto);
       g.zaks   += num(r.Zaks);
-      g.zaang  += num(r.Zaang2);
+      g.zaang  += num(r.Zaang ?? r.Zaang2);
       g.exp    += num(r.Rezerwacje_Poz);
-      g.trans  += num(r.wTransferach2);
+      g.trans  += num(r.wTransferach ?? r.wTransferach2);
       g.pozost += Math.max(0, +r.Wolne || 0);
       g.pozostZ += Math.max(0, +r.Planowane || 0);
       g.rp4    += pos(r.RP4_x_Transfery);
