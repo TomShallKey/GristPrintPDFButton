@@ -1433,9 +1433,27 @@ function recordsToGroups(records) {
 const isEmbeddedInGrist = typeof grist !== 'undefined' && window.top !== window.self;
 
 if (isEmbeddedInGrist) {
+  function showDiag(records) {
+    const need = ['Zaks','Zaang2','Rezerwacje_Poz','wTransferach2','Wolne','Planowane','StartingBudget2','Transfery_Kwota','RP4_x_Transfery'];
+    const r0 = records[0] || {};
+    const missing = need.filter(k => !(k in r0));
+    const errs = need.filter(k => k in r0 && records.some(r => Array.isArray(r[k])));
+    let box = document.getElementById('diag-box');
+    if (!missing.length && !errs.length) { if (box) box.remove(); return; }
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'diag-box';
+      box.style.cssText = 'background:#fff3cd;color:#664d03;font:11px monospace;padding:6px 10px;border-bottom:1px solid #e0c36a';
+      document.body.prepend(box);
+    }
+    box.textContent = (missing.length ? 'Brak kolumn w danych: ' + missing.join(', ') + '. ' : '') +
+      (errs.length ? 'Błędy w formułach: ' + errs.join(', ') + '. ' : '') +
+      'Dostępne: ' + Object.keys(r0).join(', ');
+  }
   grist.ready({ requiredAccess: 'read table' });
   grist.onRecords(records => {
     allRawRecords = records;
+    showDiag(records);
     menuCache = null;
     rezCache  = null;
     render(recordsToGroups(records));
