@@ -1018,7 +1018,7 @@ function renderDetail() {
       exp:    num(r.Rezerwacje_Poz),
       trans:  num(r.wTransferach2),
       pozost: Math.max(0, +r.Wolne || 0),
-      pozostZ: Math.max(0, +(r.Wolne_Z ?? r.Wolne__) || 0),
+      pozostZ: Math.max(0, +(r.Wolne_D ?? r.Wolne__) || 0),
       rp4:    pos(r.RP4_x_Transfery),
     }));
 
@@ -1252,7 +1252,7 @@ function renderDetail() {
             const mainRow  = allRawRecords.find(r => r.id === sr.sygId);
             const transVal = mainRow ? num(mainRow.wTransferach) : 0;
             const wolneVal = mainRow ? Math.max(0, +mainRow.Wolne || 0) : 0;
-            const wolneZVal = mainRow ? Math.max(0, +(mainRow.Wolne_Z ?? mainRow.Wolne__) || 0) : 0;
+            const wolneZVal = mainRow ? Math.max(0, +(mainRow.Wolne_D ?? mainRow.Wolne__) || 0) : 0;
 
             const transferRow = transVal > 0 ? `
               <div class="mrow" style="background:rgba(125,189,232,.12)">
@@ -1401,7 +1401,7 @@ function recordsToGroups(records) {
       g.exp    += num(r.Rezerwacje_Poz);
       g.trans  += num(r.wTransferach2);
       g.pozost += Math.max(0, +r.Wolne || 0);
-      g.pozostZ += Math.max(0, +(r.Wolne_Z ?? r.Wolne__) || 0);
+      g.pozostZ += Math.max(0, +(r.Wolne_D ?? r.Wolne__) || 0);
       g.rp4    += pos(r.RP4_x_Transfery);
     });
   return [...map.values()]
@@ -1430,7 +1430,7 @@ if (isEmbeddedInGrist) {
     { id:1, Rok:2027, Konto:'41708001', Sygnatura:'2027-AY-S10-001-001', Opis:'Szkolenie ATC podstawowe',    Zaks:200000, Zaang2:80000,  Rezerwacje_Poz:50000, wTransferach2:20000, Wolne:50000,  RP4_x_Transfery:400000 },
     { id:2, Rok:2027, Konto:'41708001', Sygnatura:'2027-AY-S10-001-002', Opis:'Szkolenie ATC podstawowe',    Zaks:150000, Zaang2:60000,  Rezerwacje_Poz:30000, wTransferach2:10000, Wolne:50000,  RP4_x_Transfery:300000 },
     { id:3, Rok:2027, Konto:'41708001', Sygnatura:'2027-AY-S10-001-003', Opis:'Kursy OJTI',                  Zaks:65000,  Zaang2:40000,  Rezerwacje_Poz:10000, wTransferach2:10000, Wolne:75000,  RP4_x_Transfery:200000 },
-    { id:4, Rok:2027, Konto:'41708003', Sygnatura:'2027-MF-F10-003-001', Opis:'Wdrożenie systemu finansowego',Zaks:90000, Zaang2:60000,  Rezerwacje_Poz:80000, wTransferach2:0,     Wolne:50000, Wolne_Z:20000, RP4_x_Transfery:300000 },
+    { id:4, Rok:2027, Konto:'41708003', Sygnatura:'2027-MF-F10-003-001', Opis:'Wdrożenie systemu finansowego',Zaks:90000, Zaang2:60000,  Rezerwacje_Poz:80000, wTransferach2:0,     Wolne:50000, Wolne_D:20000, RP4_x_Transfery:300000 },
     { id:5, Rok:2027, Konto:'41708004', Sygnatura:'2027-AL-H10-004-001', Opis:'Angielski – piloci',          Zaks:25000,  Zaang2:12000,  Rezerwacje_Poz:18000, wTransferach2:5000,  Wolne:20000,  RP4_x_Transfery:80000  },
     { id:6, Rok:2027, Konto:'41708004', Sygnatura:'2027-AL-H10-004-002', Opis:'Angielski – piloci',          Zaks:20000,  Zaang2:8000,   Rezerwacje_Poz:12000, wTransferach2:5000,  Wolne:25000,  RP4_x_Transfery:70000  },
     { id:7, Rok:2027, Konto:'41708005', Sygnatura:'2027-AL-H10-005-001', Opis:'Leadership program',          Zaks:12000,  Zaang2:8000,   Rezerwacje_Poz:20000, wTransferach2:3000,  Wolne:57000,  RP4_x_Transfery:100000 },
